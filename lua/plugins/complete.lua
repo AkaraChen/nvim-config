@@ -1,106 +1,112 @@
 return {
 	{
-		'williamboman/mason.nvim',
-		config = function()
-			require('mason').setup {}
-		end,
+		'mason-org/mason.nvim',
+		opts = {},
 	},
 	{
 		'neovim/nvim-lspconfig',
+		dependencies = {
+			'hrsh7th/cmp-nvim-lsp',
+			'b0o/SchemaStore.nvim',
+		},
+	},
+	{
+		'mason-org/mason-lspconfig.nvim',
+		opts = {
+			ensure_installed = {
+				'cssls',
+				'html',
+				'jsonls',
+				'lua_ls',
+				'tailwindcss',
+				'ts_ls',
+				'vue_ls',
+			},
+			automatic_enable = false,
+		},
+		dependencies = {
+			'mason-org/mason.nvim',
+			'neovim/nvim-lspconfig',
+		},
 	},
 	{
 		'hrsh7th/nvim-cmp',
 		event = { 'InsertEnter', 'CmdlineEnter' },
 		dependencies = {
-			{ 'hrsh7th/cmp-nvim-lsp' },
-			{ 'hrsh7th/cmp-buffer' },
-			{ 'hrsh7th/cmp-cmdline' },
-			{ 'hrsh7th/cmp-path' },
-			{ 'onsails/lspkind.nvim' },
-			{ 'windwp/nvim-autopairs' },
+			'hrsh7th/cmp-buffer',
+			'hrsh7th/cmp-cmdline',
+			'hrsh7th/cmp-path',
+			'onsails/lspkind.nvim',
+			'windwp/nvim-autopairs',
 		},
 		config = function()
-			-- Setup auto complete
-			local status, cmp = pcall(require, 'cmp')
-			if not status then
-				return
-			end
+			local cmp = require 'cmp'
 			local lspkind = require 'lspkind'
 
 			cmp.setup {
 				snippet = {
 					expand = function(args)
-						require('luasnip').lsp_expand(args.body)
+						vim.snippet.expand(args.body)
 					end,
 				},
 				mapping = cmp.mapping.preset.insert {
 					['<C-d>'] = cmp.mapping.scroll_docs(-4),
 					['<C-f>'] = cmp.mapping.scroll_docs(4),
 					['<C-Space>'] = cmp.mapping.complete(),
-					['<C-e>'] = cmp.mapping.close(),
+					['<C-e>'] = cmp.mapping.abort(),
 					['<CR>'] = cmp.mapping.confirm {
 						behavior = cmp.ConfirmBehavior.Replace,
 						select = true,
 					},
 				},
-				sources = cmp.config.sources {
+				sources = cmp.config.sources({
 					{ name = 'nvim_lsp' },
+				}, {
 					{ name = 'buffer' },
 					{ name = 'path' },
-				},
+				}),
 				formatting = {
-					format = lspkind.cmp_format { with_text = false, maxwidth = 50 },
+					format = lspkind.cmp_format { mode = 'symbol', maxwidth = 50 },
 				},
 			}
+
+			cmp.setup.cmdline({ '/', '?' }, {
+				mapping = cmp.mapping.preset.cmdline(),
+				sources = {
+					{ name = 'buffer' },
+				},
+			})
+
+			cmp.setup.cmdline(':', {
+				mapping = cmp.mapping.preset.cmdline(),
+				sources = cmp.config.sources({
+					{ name = 'path' },
+				}, {
+					{ name = 'cmdline' },
+				}),
+			})
+
+			vim.opt.completeopt = { 'menu', 'menuone', 'noselect' }
 
 			require('nvim-autopairs').setup()
 			local cmp_autopairs = require 'nvim-autopairs.completion.cmp'
 			cmp.event:on('confirm_done', cmp_autopairs.on_confirm_done())
-
-			vim.cmd [[
-  set completeopt=menuone,noinsert,noselect
-  highlight! default link CmpItemKind CmpItemMenuDefault
-]]
 		end,
 	},
 	{
 		'github/copilot.vim',
 	},
 	{
-		'L3MON4D3/LuaSnip',
-	},
-	-- Git
-	{
 		'lewis6991/gitsigns.nvim',
-		config = function()
-			require('gitsigns').setup()
-		end,
-	},
-	{
-		'terrortylor/nvim-comment',
-		config = function()
-			require('nvim_comment').setup()
-		end,
-	},
-	{
-		'b0o/SchemaStore.nvim',
-	},
-	{
-		'lukas-reineke/lsp-format.nvim',
-		config = function()
-			require('lsp-format').setup {}
-		end,
+		event = { 'BufReadPre', 'BufNewFile' },
+		opts = {},
 	},
 	{
 		'nvimdev/lspsaga.nvim',
-		config = function()
-			require('lspsaga').setup {}
-		end,
-	},
-	{
-		'lvimuser/lsp-inlayhints.nvim',
-		config = function()
-			require('lsp-inlayhints').setup {}
-		end,
+		opts = {},
+		dependencies = {
+			'nvim-tree/nvim-web-devicons',
+			'nvim-treesitter/nvim-treesitter',
+		},
 	},
 }

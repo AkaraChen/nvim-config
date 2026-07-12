@@ -1,39 +1,39 @@
-local function map(mode, lhs, rhs, opts)
-	local options = { noremap = true, silent = true }
-	if opts then
-		options = vim.tbl_extend('force', options, opts)
-	end
-	vim.api.nvim_set_keymap(mode, lhs, rhs, options)
-end
-
 vim.g.mapleader = ' '
+vim.g.maplocalleader = ' '
+
+local map = vim.keymap.set
 
 -- leader+space=telescope
-map('', '<leader>t', ':Telescope<CR>')
+map('n', '<leader>t', '<cmd>Telescope<cr>', { desc = 'Open Telescope' })
 
 -- leader+l=format
-map('', '<leader>l', ':Format<CR>')
+map('n', '<leader>l', function()
+	vim.lsp.buf.format { async = true }
+end, { desc = 'Format buffer' })
 
 -- leader+shift+g=live-gref
-map('', '<leader><S-g>', ':lua require(\'telescope\').extensions.live_grep_args.live_grep_args()<CR>')
+map('n', '<leader><S-g>', function()
+	require('telescope').extensions.live_grep_args.live_grep_args()
+end, { desc = 'Live grep with arguments' })
 
 -- leader+shift+ff=fuzzy-finder
-map('', '<leader><S-f>', ':Telescope find_files<CR>')
+map('n', '<leader><S-f>', '<cmd>Telescope find_files<cr>', { desc = 'Find files' })
 
 -- leader+f=find-in-current-file
-map('', '<leader>f', ':SearchBoxIncSearch<CR>')
+map('n', '<leader>f', '<cmd>SearchBoxIncSearch<cr>', { desc = 'Search current file' })
 
 -- leader+r=recent-files
-map('', '<leader>r', ':Telescope oldfiles<CR>')
+map('n', '<leader>r', '<cmd>Telescope oldfiles<cr>', { desc = 'Open recent files' })
 
 -- leader+shift+r=replace-in-current-file
-map('', '<leader><S-r>', ':SearchBoxReplace<CR>')
+map('n', '<leader><S-r>', '<cmd>SearchBoxReplace<cr>', { desc = 'Replace in current file' })
 
 -- leader+g=goto-definition
-map('', '<leader>g', ':lua vim.lsp.buf.definition()<CR>')
+map('n', '<leader>g', vim.lsp.buf.definition, { desc = 'Go to definition' })
 
 -- leader+k=lspsaga-hover-doc
-map('', '<leader>k', ':lua vim.lsp.buf.hover()<CR>')
+map('n', '<leader>k', vim.lsp.buf.hover, { desc = 'Show hover documentation' })
 
--- leader+/=comment-using-nvim-comment
-map('', '<leader>/', ':CommentToggle<CR>')
+-- leader+/=use Neovim's built-in commenting
+map('n', '<leader>/', 'gcc', { desc = 'Toggle comment', remap = true })
+map('x', '<leader>/', 'gc', { desc = 'Toggle comment', remap = true })

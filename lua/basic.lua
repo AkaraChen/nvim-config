@@ -2,6 +2,13 @@
 vim.g.encoding = 'UTF-8'
 vim.g.fileencoding = 'utf-8'
 
+-- Enable 24-bit colors for themes and color previews
+vim.opt.termguicolors = true
+
+if vim.g.neovide then
+	vim.o.guifont = 'GeistMono Nerd Font Mono:h14'
+end
+
 -- Retain 8 lines above and below the cursor when moving
 vim.o.scrolloff = 8
 vim.o.sidescrolloff = 8

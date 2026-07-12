@@ -34,24 +34,17 @@ return {
 	{
 		'folke/noice.nvim',
 		event = 'VeryLazy',
-		opts = function(_, opts)
-			local function setOpts()
-				if opts.routes == nil then
-					opts.routes = {}
-					return
-				end
-			end
-			setOpts()
-			-- opts = getOpts(opts)
-			-- opts = opts or { routes = {} }
-			table.insert(opts.routes, {
-				filter = {
-					event = 'notify',
-					find = 'No information available',
+		opts = {
+			routes = {
+				{
+					filter = {
+						event = 'notify',
+						find = 'No information available',
+					},
+					opts = { skip = true },
 				},
-				opts = { skip = true },
-			})
-		end,
+			},
+		},
 		dependencies = {
 			-- if you lazy-load any plugin below, make sure to add proper `module="..."` entries
 			'MunifTanjim/nui.nvim',
@@ -101,19 +94,28 @@ return {
 	},
 	{
 		'stevearc/dressing.nvim',
+		event = 'VeryLazy',
 	},
 	{
 		'nvim-telescope/telescope.nvim',
 		dependencies = {
 			'nvim-lua/plenary.nvim',
-			'BurntSushi/ripgrep',
+			{
+				'nvim-telescope/telescope-fzf-native.nvim',
+				build = 'make',
+				cond = function()
+					return vim.fn.executable 'make' == 1
+				end,
+			},
 			{
 				'nvim-telescope/telescope-live-grep-args.nvim',
 				version = '^1.0.0',
 			},
 		},
 		config = function()
-			require('telescope').load_extension 'live_grep_args'
+			local telescope = require 'telescope'
+			telescope.load_extension 'live_grep_args'
+			pcall(telescope.load_extension, 'fzf')
 		end,
 	},
 	{
@@ -169,6 +171,8 @@ return {
 	-- Indent guide
 	{
 		'lukas-reineke/indent-blankline.nvim',
+		main = 'ibl',
+		opts = {},
 	},
 	-- dashboard
 	{
@@ -208,6 +212,7 @@ return {
 			}
 
 			vim.api.nvim_create_autocmd('User', {
+				pattern = 'LazyVimStarted',
 				callback = function()
 					local stats = require('lazy').stats()
 					local ms = math.floor(stats.startuptime * 100) / 100
@@ -221,10 +226,12 @@ return {
 	},
 	{
 		'folke/trouble.nvim',
+		cmd = 'Trouble',
+		opts = {},
 	},
 	{
 		'folke/todo-comments.nvim',
-		event = 'BufRead',
+		event = { 'BufReadPost', 'BufNewFile' },
 		dependencies = { 'nvim-lua/plenary.nvim', 'folke/trouble.nvim' },
 		config = function()
 			require('todo-comments').setup {}
@@ -250,13 +257,21 @@ return {
 		},
 		init = function()
 			vim.g.barbar_auto_setup = false
+		end,
+		opts = {
+			sidebar_filetypes = {
+				['neo-tree'] = { event = 'BufWipeout', text = '󰈔 File' },
+			},
+			animation = false,
+			exclude_ft = exclude_filetype,
+			no_name_title = 'Blank',
+		},
+		config = function(_, opts)
 			require('barbar').setup {
-				sidebar_filetypes = {
-					['neo-tree'] = { event = 'BufWipeout', text = '󰈔 File' },
-				},
-				animation = false,
-				exclude_ft = exclude_filetype,
-				no_name_title = 'Blank',
+				sidebar_filetypes = opts.sidebar_filetypes,
+				animation = opts.animation,
+				exclude_ft = opts.exclude_ft,
+				no_name_title = opts.no_name_title,
 			}
 		end,
 	},
