@@ -2,9 +2,51 @@ vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
 local map = vim.keymap.set
+local global_modes = { 'n', 'i', 'x', 't' }
+
+local function change_neovide_scale(multiplier)
+	if not vim.g.neovide then
+		return
+	end
+
+	local scale = (vim.g.neovide_scale_factor or 1) * multiplier
+	vim.g.neovide_scale_factor = math.max(0.25, math.min(4, scale))
+end
+
+local function move_cursor_to_mouse()
+	local mouse = vim.fn.getmousepos()
+	if mouse.winid == 0 or mouse.line == 0 or mouse.column == 0 then
+		return false
+	end
+
+	if not vim.api.nvim_win_is_valid(mouse.winid) then
+		return false
+	end
+
+	local buffer = vim.api.nvim_win_get_buf(mouse.winid)
+	local line = vim.api.nvim_buf_get_lines(buffer, mouse.line - 1, mouse.line, false)[1]
+	if not line then
+		return false
+	end
+
+	vim.api.nvim_set_current_win(mouse.winid)
+	vim.api.nvim_win_set_cursor(mouse.winid, { mouse.line, math.min(mouse.column - 1, #line) })
+	return true
+end
+
+local function at_mouse(callback)
+	return function()
+		if move_cursor_to_mouse() then
+			callback()
+		end
+	end
+end
 
 -- leader+space=telescope
 map('n', '<leader>t', '<cmd>Telescope<cr>', { desc = 'Open Telescope' })
+
+-- cmd+shift+p=command-palette
+map(global_modes, '<D-P>', '<cmd>Telescope commands<cr>', { desc = 'Open command palette' })
 
 -- leader+l=format
 map('n', '<leader>l', function()
@@ -32,9 +74,54 @@ map('n', '<leader><S-r>', '<cmd>SearchBoxReplace<cr>', { desc = 'Replace in curr
 map('n', '<leader>g', vim.lsp.buf.definition, { desc = 'Go to definition' })
 
 -- cmd+click=goto-definition-under-mouse
-map('n', '<D-LeftMouse>', '<LeftMouse><cmd>lua vim.lsp.buf.definition()<cr>', {
+map('n', '<D-LeftMouse>', at_mouse(vim.lsp.buf.definition), {
 	desc = 'Go to definition under mouse',
 })
+
+-- cmd+shift+click=find-references-under-mouse
+map('n', '<D-S-LeftMouse>', at_mouse(function()
+	require('telescope.builtin').lsp_references()
+end), { desc = 'Find references under mouse' })
+
+-- cmd+option+click=open-definition-in-right-split
+map('n', '<D-M-LeftMouse>', at_mouse(function()
+	local clients = vim.lsp.get_clients { bufnr = 0, method = 'textDocument/definition' }
+	if #clients == 0 then
+		vim.notify('No LSP definition provider for this buffer', vim.log.levels.INFO)
+		return
+	end
+
+	vim.cmd 'rightbelow vsplit'
+	require('telescope.builtin').lsp_definitions()
+end), { desc = 'Open definition under mouse in right split' })
+
+-- mouse-side-buttons=jump-list-navigation
+map('n', '<X1Mouse>', '<C-o>', { desc = 'Go back' })
+map('n', '<X2Mouse>', '<C-i>', { desc = 'Go forward' })
+
+-- vscode-like-lsp-context-menu
+vim.cmd [[
+	anoremenu <silent> 100.10 PopUp.LSP.Find\ References <Cmd>Telescope lsp_references<CR>
+	anoremenu <silent> 100.20 PopUp.LSP.Go\ to\ Implementation <Cmd>Telescope lsp_implementations<CR>
+	anoremenu <silent> 100.30 PopUp.LSP.Go\ to\ Type\ Definition <Cmd>Telescope lsp_type_definitions<CR>
+	anoremenu <silent> 100.40 PopUp.LSP.Rename\ Symbol <Cmd>lua vim.lsp.buf.rename()<CR>
+	anoremenu <silent> 100.50 PopUp.LSP.Code\ Action <Cmd>lua vim.lsp.buf.code_action()<CR>
+]]
+
+-- cmd+plus/minus-or-scroll=neovide-scale
+local function zoom_in()
+	change_neovide_scale(1.1)
+end
+
+local function zoom_out()
+	change_neovide_scale(1 / 1.1)
+end
+
+map(global_modes, '<D-+>', zoom_in, { desc = 'Increase Neovide scale' })
+map(global_modes, '<D-=>', zoom_in, { desc = 'Increase Neovide scale' })
+map(global_modes, '<D-->', zoom_out, { desc = 'Decrease Neovide scale' })
+map(global_modes, '<D-ScrollWheelUp>', zoom_in, { desc = 'Increase Neovide scale' })
+map(global_modes, '<D-ScrollWheelDown>', zoom_out, { desc = 'Decrease Neovide scale' })
 
 -- leader+k=lspsaga-hover-doc
 map('n', '<leader>k', vim.lsp.buf.hover, { desc = 'Show hover documentation' })

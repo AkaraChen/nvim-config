@@ -95,6 +95,7 @@ return {
 	},
 	{
 		'github/copilot.vim',
+		enabled = false,
 	},
 	{
 		'lewis6991/gitsigns.nvim',
