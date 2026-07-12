@@ -42,6 +42,18 @@ local function at_mouse(callback)
 	end
 end
 
+local function open_context_menu_at_mouse()
+	if not move_cursor_to_mouse() then
+		return
+	end
+
+	local menu = vim.bo.filetype == 'neo-tree' and ']NeoTreeContext' or 'PopUp'
+	local ok = pcall(vim.cmd, 'popup! ' .. menu)
+	if not ok and menu ~= 'PopUp' then
+		vim.cmd 'popup! PopUp'
+	end
+end
+
 -- leader+space=telescope
 map('n', '<leader>t', '<cmd>Telescope<cr>', { desc = 'Open Telescope' })
 
@@ -108,9 +120,14 @@ map(
 -- mouse-side-buttons=jump-list-navigation
 map('n', '<X1Mouse>', '<C-o>', { desc = 'Go back' })
 map('n', '<X2Mouse>', '<C-i>', { desc = 'Go forward' })
+map('n', '<RightMouse>', open_context_menu_at_mouse, { desc = 'Open context menu' })
 
 -- vscode-like-lsp-context-menu
 vim.cmd [[
+	silent! aunmenu PopUp.Show\ Diagnostics
+	silent! aunmenu PopUp.Show\ All\ Diagnostics
+	silent! aunmenu PopUp.Configure\ Diagnostics
+
 	anoremenu <silent> 100.10 PopUp.LSP.Find\ References <Cmd>Telescope lsp_references<CR>
 	anoremenu <silent> 100.20 PopUp.LSP.Go\ to\ Implementation <Cmd>Telescope lsp_implementations<CR>
 	anoremenu <silent> 100.30 PopUp.LSP.Go\ to\ Type\ Definition <Cmd>Telescope lsp_type_definitions<CR>

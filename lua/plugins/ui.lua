@@ -14,6 +14,76 @@ local exclude_filetype = {
 	'neo-tree',
 }
 
+local function get_neo_tree_selection()
+	local state = require('neo-tree.sources.manager').get_state_for_window()
+	if not (state and state.name == 'filesystem' and state.tree) then
+		vim.notify('No filesystem node selected', vim.log.levels.WARN)
+		return
+	end
+
+	local node = state.tree:get_node()
+	if not (node and node.path) then
+		vim.notify('No filesystem node selected', vim.log.levels.WARN)
+		return
+	end
+
+	return state, node
+end
+
+local function copy_neo_tree_path(relative)
+	local state, node = get_neo_tree_selection()
+	if not node then
+		return
+	end
+
+	local path = node.path
+	if relative then
+		path = vim.fs.relpath(state.path, path) or vim.fn.fnamemodify(path, ':.')
+	end
+
+	vim.fn.setreg('+', path)
+	vim.notify('Copied path: ' .. path, vim.log.levels.INFO)
+end
+
+local function reveal_neo_tree_node_in_finder()
+	local _, node = get_neo_tree_selection()
+	if not node then
+		return
+	end
+
+	vim.system({ 'open', '-R', node.path }, { text = true }, function(result)
+		if result.code == 0 then
+			return
+		end
+
+		vim.schedule(function()
+			local message = vim.trim(result.stderr or '')
+			vim.notify(message ~= '' and message or 'Failed to reveal path in Finder', vim.log.levels.ERROR)
+		end)
+	end)
+end
+
+local function setup_neo_tree_context_menu()
+	vim.api.nvim_create_user_command('NeoTreeRevealInFinder', reveal_neo_tree_node_in_finder, {
+		desc = 'Reveal selected Neo-tree node in Finder',
+		force = true,
+	})
+	vim.api.nvim_create_user_command('NeoTreeCopyPath', function()
+		copy_neo_tree_path(false)
+	end, { desc = 'Copy selected Neo-tree node path', force = true })
+	vim.api.nvim_create_user_command('NeoTreeCopyRelativePath', function()
+		copy_neo_tree_path(true)
+	end, { desc = 'Copy selected Neo-tree node relative path', force = true })
+
+	pcall(vim.cmd, 'aunmenu ]NeoTreeContext')
+	vim.cmd [[
+		nnoremenu <silent> 10.10 ]NeoTreeContext.Reveal\ in\ Finder <Cmd>NeoTreeRevealInFinder<CR>
+		nnoremenu <silent> 10.20 ]NeoTreeContext.-1- <Nop>
+		nnoremenu <silent> 10.30 ]NeoTreeContext.Copy\ Path <Cmd>NeoTreeCopyPath<CR>
+		nnoremenu <silent> 10.40 ]NeoTreeContext.Copy\ Relative\ Path <Cmd>NeoTreeCopyRelativePath<CR>
+	]]
+end
+
 local logo = [[
 
       ___           ___           ___
@@ -63,6 +133,7 @@ return {
 			'MunifTanjim/nui.nvim',
 		},
 		config = function()
+			setup_neo_tree_context_menu()
 			require('neo-tree').setup {
 				filesystem = {
 					use_libuv_file_watcher = true,
