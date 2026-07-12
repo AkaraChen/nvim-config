@@ -79,21 +79,31 @@ map('n', '<D-LeftMouse>', at_mouse(vim.lsp.buf.definition), {
 })
 
 -- cmd+shift+click=find-references-under-mouse
-map('n', '<D-S-LeftMouse>', at_mouse(function()
-	require('telescope.builtin').lsp_references()
-end), { desc = 'Find references under mouse' })
+map(
+	'n',
+	'<D-S-LeftMouse>',
+	at_mouse(function()
+		require('telescope.builtin').lsp_references()
+	end),
+	{ desc = 'Find references under mouse' }
+)
 
 -- cmd+option+click=open-definition-in-right-split
-map('n', '<D-M-LeftMouse>', at_mouse(function()
-	local clients = vim.lsp.get_clients { bufnr = 0, method = 'textDocument/definition' }
-	if #clients == 0 then
-		vim.notify('No LSP definition provider for this buffer', vim.log.levels.INFO)
-		return
-	end
+map(
+	'n',
+	'<D-M-LeftMouse>',
+	at_mouse(function()
+		local clients = vim.lsp.get_clients { bufnr = 0, method = 'textDocument/definition' }
+		if #clients == 0 then
+			vim.notify('No LSP definition provider for this buffer', vim.log.levels.INFO)
+			return
+		end
 
-	vim.cmd 'rightbelow vsplit'
-	require('telescope.builtin').lsp_definitions()
-end), { desc = 'Open definition under mouse in right split' })
+		vim.cmd 'rightbelow vsplit'
+		require('telescope.builtin').lsp_definitions()
+	end),
+	{ desc = 'Open definition under mouse in right split' }
+)
 
 -- mouse-side-buttons=jump-list-navigation
 map('n', '<X1Mouse>', '<C-o>', { desc = 'Go back' })
