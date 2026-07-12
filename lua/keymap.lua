@@ -31,6 +31,11 @@ map('n', '<leader><S-r>', '<cmd>SearchBoxReplace<cr>', { desc = 'Replace in curr
 -- leader+g=goto-definition
 map('n', '<leader>g', vim.lsp.buf.definition, { desc = 'Go to definition' })
 
+-- cmd+click=goto-definition-under-mouse
+map('n', '<D-LeftMouse>', '<LeftMouse><cmd>lua vim.lsp.buf.definition()<cr>', {
+	desc = 'Go to definition under mouse',
+})
+
 -- leader+k=lspsaga-hover-doc
 map('n', '<leader>k', vim.lsp.buf.hover, { desc = 'Show hover documentation' })
 
